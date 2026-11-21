@@ -68,7 +68,6 @@ dist/*
 # ignore the dist directory were our bundle files are going to be
 !.gitkeep
 !.htaccess
-!.eslintrc
 !.env.example
 !.python-version
 !.node-version

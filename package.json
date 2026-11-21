@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"engines": {
-		"node": "^20.19.0 || >=22.12.0"
+		"node": "^20.19.0 || ^22.13.0 || >=24"
 	},
 	"version": "1.0.1",
 	"description": "Tienda en línea y donativos de Vocaciones MHPVM (React, Vite y Flask)",
@@ -11,20 +11,20 @@
 		"dev": "vite",
 		"start": "vite",
 		"build": "vite build",
-		"lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+		"lint": "eslint . --max-warnings 0",
 		"preview": "vite preview"
 	},
 	"author": "Enrique González",
 	"license": "UNLICENSED",
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
 		"@tailwindcss/vite": "^4.3.3",
 		"@types/react": "^18.2.18",
 		"@types/react-dom": "^18.2.7",
 		"@vitejs/plugin-react": "^5.2.0",
-		"eslint": "^8.46.0",
-		"eslint-plugin-react": "^7.33.1",
-		"eslint-plugin-react-hooks": "^4.6.0",
-		"eslint-plugin-react-refresh": "^0.4.3",
+		"eslint": "^10.15.0",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"globals": "^17.14.0",
 		"tailwindcss": "^4.3.3",
 		"vite": "^7.3.7"
 	},

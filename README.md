@@ -39,7 +39,7 @@ Tienda en línea con módulo de donativos para Vocaciones MHPVM, de las Misioner
 ## Requisitos
 
 - Python 3.13 y pipenv.
-- Node 22.12 o superior.
+- Node 22.13 o superior (el proyecto usa la 22.23.5, la de `.node-version`).
 - PostgreSQL 18 en local, escuchando solo en `localhost`, con un usuario propio para la app (no `postgres`) que sea dueño de la base de desarrollo.
 - Un archivo `.env` en la raíz, a partir de `.env.example`. Nunca se sube al repositorio. `DATABASE_URL` tiene el formato `postgresql://USUARIO:CONTRASENA@localhost:5432/BASE` (contraseña solo con letras y números, para no tener que codificarla en la URL).
 
