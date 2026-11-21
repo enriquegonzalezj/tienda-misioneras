@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { getCampaigns } from "../../api/admin";
 import { Button } from "../../components/Button";
 import { LoadError } from "../../components/LoadError";

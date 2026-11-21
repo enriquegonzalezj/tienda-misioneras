@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { getAccount } from "../api/account";
 import { priceCart } from "../api/cart";
 import { createOrder, getCheckoutOptions } from "../api/checkout";

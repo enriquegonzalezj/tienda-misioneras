@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { getCurrentCampaigns } from "../api/catalog";
 
 // Franja de campañas bajo la cabecera (tarea 4.8, decisión 5 de Enrique): una

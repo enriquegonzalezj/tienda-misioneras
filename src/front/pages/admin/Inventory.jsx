@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { getAdminCategories, getAdminProducts, updateVariants } from "../../api/admin";
 import { FIELD } from "../../components/FormField";
 import { InventoryProduct, PRODUCT_COLUMNS } from "../../components/admin/InventoryProduct";

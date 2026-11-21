@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useBlocker } from "react-router-dom";
+import { useBlocker } from "react-router";
 
 // Avisa antes de perder cambios sin guardar en un formulario del panel
 // (Categorías y, en el paso 7, Producto). Cubre tres casos:

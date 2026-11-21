@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router";
 import { getSession } from "../api/auth";
 import { getOrder, payOrder } from "../api/orders";
 import { useCart } from "../cart/CartContext";

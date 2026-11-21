@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import { cancelOrder, getAdminOrder, setOrderStatus, setOrderTracking } from "../../api/admin";
 import { Button } from "../../components/Button";
 import { AlertIcon, FIELD, FormField } from "../../components/FormField";

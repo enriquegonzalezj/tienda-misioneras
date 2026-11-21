@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigationType, useParams } from "react-router-dom";
+import { useNavigationType, useParams } from "react-router";
 import { getCategories, getProducts, peekCategories } from "../api/catalog";
 import { Breadcrumbs } from "../components/Breadcrumbs";
 import { Button } from "../components/Button";

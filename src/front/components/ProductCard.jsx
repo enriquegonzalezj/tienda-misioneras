@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { formatPrice } from "../utils/formatPrice";
 import { Availability } from "./Availability";
 import { ImagePlaceholder } from "./ImagePlaceholder";

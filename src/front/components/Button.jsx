@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 // Botón de la tienda, escrito una sola vez para todas las páginas.
 // Los colores salen de los tokens de index.css (primary, surface, surface-alt):

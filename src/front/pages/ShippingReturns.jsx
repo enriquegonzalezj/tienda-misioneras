@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ContentList, ContentPage, ContentSection, CONTENT_LINK } from "../components/ContentPage";
 import { usePageTitle } from "../hooks/usePageTitle";
 

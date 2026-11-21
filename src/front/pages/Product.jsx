@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link, useNavigationType, useParams } from "react-router-dom";
+import { Link, useNavigationType, useParams } from "react-router";
 import { getProduct, peekProduct } from "../api/catalog";
 import { MAX_LINES, MAX_QUANTITY, useCart } from "../cart/CartContext";
 import { Availability } from "../components/Availability";

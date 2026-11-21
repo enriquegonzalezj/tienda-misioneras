@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router";
 import { changePassword, deleteAddress, getAccount, updateAddress, updateProfile } from "../api/account";
 import { logout } from "../api/auth";
 import { getCheckoutOptions } from "../api/checkout";

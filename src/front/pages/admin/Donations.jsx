@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { getAdminDonations } from "../../api/admin";
 import { Button } from "../../components/Button";
 import { FIELD } from "../../components/FormField";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ImagePlaceholder } from "./ImagePlaceholder";
 
 // Tarjeta de categoría de la sección "Explora por categoría" de Inicio.

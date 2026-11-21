@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 // Migas de pan, escritas una sola vez para la Tienda, las categorías y la ficha:
 //   Inicio » Tienda » Papelería » Libretas » Libreta de puntos

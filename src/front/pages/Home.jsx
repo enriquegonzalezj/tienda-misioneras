@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getCategories, getProducts } from "../api/catalog";
 import { Button } from "../components/Button";
 import { CategoryCard } from "../components/CategoryCard";

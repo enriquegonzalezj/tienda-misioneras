@@ -1,4 +1,4 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router";
 
 // Menú del panel, escrito una sola vez: lo usan el menú lateral de escritorio
 // y el desplegable de móvil (los dos en AdminLayout). Va sobre fondo azul

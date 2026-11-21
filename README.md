@@ -30,7 +30,7 @@ Tienda en línea con módulo de donativos para Vocaciones MHPVM, de las Misioner
 
 ## Stack
 
-- Frontend: React 18, Vite 7, Tailwind CSS 4 y React Router 6, en JavaScript (`src/front`).
+- Frontend: React 18, Vite 7, Tailwind CSS 4 y React Router 7, en JavaScript (`src/front`).
 - Backend: Python 3.13, Flask 3.1, SQLAlchemy 2.0, Flask-Migrate, flask-jwt-extended y Flask-Limiter (`src/api`).
 - Base de datos: PostgreSQL 18, la misma versión mayor en local y en producción.
 - Servicios: Mercado Pago, Resend y Cloudinary. Despliegue en Render y dominio en Cloudflare.

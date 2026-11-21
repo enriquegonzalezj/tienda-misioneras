@@ -2,7 +2,7 @@ import {
     createBrowserRouter,
     createRoutesFromElements,
     Route,
-} from "react-router-dom";
+} from "react-router";
 import { NotFound } from "./components/NotFound";
 import { AboutUs } from "./pages/AboutUs";
 import { Account } from "./pages/Account";
@@ -94,9 +94,5 @@ export const router = createBrowserRouter(
                 <Route path="*" element={<AdminNotFound />} />
             </Route>
         </>
-    ),
-    {
-        // Comportamiento de React Router 7 activado desde ya, para no migrar después.
-        future: { v7_relativeSplatPath: true },
-    }
+    )
 );

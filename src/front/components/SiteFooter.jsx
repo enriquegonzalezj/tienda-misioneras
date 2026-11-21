@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getCategories } from "../api/catalog";
 import logoWhite from "../assets/logo-blanco.webp";
 

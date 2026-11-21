@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ImagePlaceholder } from "../ImagePlaceholder";
 import { AlertIcon } from "../FormField";
 import { StatusDot } from "./StatusDot";

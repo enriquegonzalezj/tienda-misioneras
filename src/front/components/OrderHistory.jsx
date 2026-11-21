@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getAccountOrders } from "../api/account";
 import { Button } from "./Button";
 import { LoadError } from "./LoadError";

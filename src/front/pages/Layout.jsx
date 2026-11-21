@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration } from "react-router-dom";
+import { Outlet, ScrollRestoration } from "react-router";
 import { CartProvider } from "../cart/CartContext";
 import { CampaignBanner } from "../components/CampaignBanner";
 import { SiteHeader } from "../components/SiteHeader";

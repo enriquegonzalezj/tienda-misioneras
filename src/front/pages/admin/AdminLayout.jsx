@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 import { getSession, logout } from "../../api/auth";
 import { AdminNav } from "../../components/admin/AdminNav";
 import { BrandStripe } from "../../components/BrandStripe";

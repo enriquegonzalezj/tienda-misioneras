@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 // Navegación por categorías de la Tienda (tarea 3.3), según la maqueta aprobada:
 //   - CategorySidebar: columna izquierda en escritorio (lg), con el número de
