@@ -53,8 +53,8 @@ if not 0 <= proxy_hops <= 5:
 if proxy_hops:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops)
 
-# Sitio entero fuera de Google mientras no se lanza (tarea 1.4). En Render vale 1
-# hasta el lanzamiento; ese día se borra la variable. En local no se pone.
+# Interruptor para sacar el sitio entero de Google (tarea 1.4). Estuvo en 1 en Render
+# hasta el lanzamiento (3 dic 2026); ahora no está puesta. En local no se pone.
 # Solo acepta 1, 0 o vacío: un error de dedo ("si", "true") no arranca el servidor,
 # para que nunca quede el sitio indexable sin que nadie se entere.
 site_noindex_text = os.getenv("SITE_NOINDEX", "").strip() or "0"

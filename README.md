@@ -2,7 +2,7 @@
 
 Tienda en línea con módulo de donativos para Vocaciones MHPVM, de las Misioneras Hijas de la Purísima Virgen María (Aguascalientes, México). La congregación la administra por su cuenta desde un panel propio: productos, fotos, existencias, paqueterías, campañas, pedidos y donativos.
 
-- En línea: https://www.vocacionesmhpvm.com (hasta el lanzamiento, fuera de los buscadores).
+- En línea: https://www.vocacionesmhpvm.com
 - Desarrollo: Enrique González, 2026.
 - [English summary](#english-summary)
 
