@@ -30,10 +30,15 @@ Reglas (decisiones de Enrique, 20 nov):
   (Mercado Pago reintentaría un pago que ya quedó guardado) ni un cambio del
   panel que ya quedó guardado.
 - A quien paga le llega cada correo (si responde, le llega a la tienda). A la
-  tienda (emails.STORE_EMAIL) le llega un aviso de cada pago y de cada
-  reembolso automático, porque ahí el dinero se mueve sin que nadie haga nada
-  (si la tienda responde, le llega a quien pagó). De lo que la congregación
-  hace en el panel no le llega aviso: lo hizo ella.
+  tienda le llega un aviso de cada pago y de cada reembolso automático, porque
+  ahí el dinero se mueve sin que nadie haga nada (si la tienda responde, le
+  llega a quien pagó). De lo que la congregación hace en el panel no le llega
+  aviso: lo hizo ella.
+- "La tienda" son el correo de la tienda (emails.STORE_EMAIL) y el de cada
+  cuenta de administración activa (tarea 8.8, decisiones de Enrique, 3 dic): un
+  correo por persona, para que nadie vea la dirección de las demás. Una cuenta
+  desactivada deja de recibirlos. Si la consulta de cuentas falla, el aviso
+  sale igual al correo de la tienda.
 - El enlace con el token va solo en los correos de quien paga: es la llave de
   su pedido, la misma que ya tiene en pantalla. Los avisos a la tienda llevan
   el enlace al panel, que pide sesión, y no llevan la dirección de envío (está
@@ -41,15 +46,18 @@ Reglas (decisiones de Enrique, 20 nov):
 - Los enlaces salen de PUBLIC_BASE_URL, nunca de la petición.
 - Las horas, en la del centro de México: la ven igual la congregación y quien
   compra.
-- En el registro, solo el tipo de correo y el id (nunca correo ni nombre).
+- En el registro, solo el tipo de correo y el id (nunca correo ni nombre); en
+  los avisos a una cuenta de administración, también el id de la cuenta.
 """
 import logging
 from datetime import datetime, timezone
 
 from flask import current_app
+from sqlalchemy import select
 
 from api import emails
 from api.admin_campaigns import MONTHS
+from api.models import User, db
 from api.pricing import MEXICO_TZ
 
 logger = logging.getLogger(__name__)
@@ -82,6 +90,58 @@ def _phone(phone):
 
 def _link(path):
     return f"{current_app.config['PUBLIC_BASE_URL']}{path}"
+
+
+# ---------------------------------------------------------------------------
+# Avisos a la tienda (tarea 8.8)
+# ---------------------------------------------------------------------------
+
+def _store_recipients():
+    """Quién recibe los avisos a la tienda: [(id de cuenta o None, correo)].
+
+    Primero el correo de la tienda (None: no es una cuenta) y después las
+    cuentas de administración activas, de menor a mayor id, sin repetir una
+    dirección (la cuenta de merch es también el correo de la tienda).
+
+    Se llama después del commit del pago: si la consulta falla, el pago ya
+    quedó guardado. Entonces se deshace la transacción rota, se anota y el
+    aviso sale solo al correo de la tienda.
+    """
+    recipients = [(None, emails.STORE_EMAIL)]
+    try:
+        admins = db.session.execute(
+            select(User.id, User.email)
+            .where(User.role == "admin", User.is_active.is_(True))
+            .order_by(User.id)
+        ).all()
+    except Exception:  # noqa: BLE001 - sin la lista, sale al menos el de la tienda
+        db.session.rollback()
+        logger.exception("No se pudieron leer las cuentas de administración: el aviso sale solo al correo de la tienda")
+        return recipients
+    seen = {emails.STORE_EMAIL.lower()}
+    for user_id, email in admins:
+        address = (email or "").strip().lower()
+        if not address or address in seen:
+            continue
+        seen.add(address)
+        recipients.append((user_id, address))
+    return recipients
+
+
+def _send_store(subject, template, context, *, log_ref, key, reply_to):
+    """Manda un aviso a la tienda: un correo por persona, con Reply-To de
+    quien pagó. El del correo de la tienda lleva la clave de siempre; el de
+    cada cuenta, la misma clave con /u<id> (nunca el correo, que iría a Resend
+    y al registro). Los datos del correo se arman antes de llamar aquí: si la
+    consulta de cuentas falla, no hace falta volver a leer el pedido."""
+    for user_id, address in _store_recipients():
+        if user_id is None:
+            emails.send(address, subject, template, context,
+                        log_ref=log_ref, idempotency_key=key, reply_to=reply_to)
+        else:
+            emails.send(address, subject, template, context,
+                        log_ref=f"{log_ref}, cuenta {user_id}",
+                        idempotency_key=f"{key}/u{user_id}", reply_to=reply_to)
 
 
 # ---------------------------------------------------------------------------
@@ -159,8 +219,7 @@ def order_paid(order):
             log_ref=f"pago, pedido {order.id}",
             idempotency_key=f"order-paid/{order.id}",
         )
-        emails.send(
-            emails.STORE_EMAIL,
+        _send_store(
             f"Pedido pagado {folio}",
             "store_order_paid",
             {
@@ -174,7 +233,7 @@ def order_paid(order):
                 "link": _link(f"/admin/pedidos/{order.id}"),
             },
             log_ref=f"aviso a la tienda, pedido {order.id}",
-            idempotency_key=f"order-paid-store/{order.id}",
+            key=f"order-paid-store/{order.id}",
             reply_to=order.email,
         )
     except Exception:  # noqa: BLE001 - un correo nunca debe romper el pago
@@ -202,8 +261,7 @@ def donation_paid(donation):
             log_ref=f"pago, donativo {donation.id}",
             idempotency_key=f"donation-paid/{donation.id}",
         )
-        emails.send(
-            emails.STORE_EMAIL,
+        _send_store(
             f"Donativo nuevo {folio}",
             "store_donation_paid",
             {
@@ -215,7 +273,7 @@ def donation_paid(donation):
                 "link": _link(f"/admin/donativos?q={folio}"),
             },
             log_ref=f"aviso a la tienda, donativo {donation.id}",
-            idempotency_key=f"donation-paid-store/{donation.id}",
+            key=f"donation-paid-store/{donation.id}",
             reply_to=donation.email,
         )
     except Exception:  # noqa: BLE001
@@ -255,8 +313,7 @@ def _send_order(order, subject, template, context, *, event, key):
 
 def _store_refund(*, kind, record_id, folio, name, email, amount, reason, link, key):
     """Aviso a la tienda de un reembolso automático (pedido o donativo)."""
-    emails.send(
-        emails.STORE_EMAIL,
+    _send_store(
         f"Reembolso automático {folio}",
         "store_refund",
         {
@@ -268,7 +325,7 @@ def _store_refund(*, kind, record_id, folio, name, email, amount, reason, link, 
             "link": link,
         },
         log_ref=f"aviso a la tienda, reembolso, {kind} {record_id}",
-        idempotency_key=key,
+        key=key,
         reply_to=email,
     )
 
