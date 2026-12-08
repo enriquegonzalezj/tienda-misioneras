@@ -11,6 +11,8 @@ import { BrandStripe } from "./BrandStripe";
 //     centro, "Mi cuenta" y carrito a la derecha.
 //   - Móvil y tablet: botón de menú, logo y nombre, y carrito. El menú se
 //     despliega debajo (sin diseño aprobado; propuesta aceptada el 27 oct).
+// "Quiénes somos" (tarea 8.4) va al final del menú, en escritorio y en móvil:
+// los dos menús salen de MAIN_LINKS.
 // Colores y fuentes solo con los tokens de index.css.
 
 const MAIN_LINKS = [
@@ -19,6 +21,7 @@ const MAIN_LINKS = [
     // también se marca "Tienda".
     { to: "/tienda", label: "Tienda", alsoActiveOn: ["/categoria/", "/producto/"] },
     { to: "/donaciones", label: "Donaciones" },
+    { to: "/quienes-somos", label: "Quiénes somos" },
 ];
 
 // Contorno visible solo al navegar con teclado.
