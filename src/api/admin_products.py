@@ -10,7 +10,8 @@ Todas las rutas llevan @admin_required (sesión de administración y, en POST,
 PUT, PATCH y DELETE, la cabecera X-CSRF-TOKEN). A diferencia de la API pública
 (catalog.py), aquí salen los productos ocultos y archivados, las existencias
 exactas, el SKU y los ids: lo necesita quien administra. El costo de compra
-solo sale en la ficha del producto del panel, no en la lista.
+sale en la ficha del producto y, desde la tarea 8.3, en la lista del
+Inventario, solo para ver (se cambia en la ficha). Nunca en la API pública.
 
 Estados de un producto en el panel:
   - archivado: archived_at con fecha (siempre oculto; la base lo garantiza);
@@ -169,6 +170,8 @@ def _inventory_variant(product, variant, reserved):
         "values": values,
         "sku": variant.sku,
         "price": _money(variant.price),
+        # Costo de compra (tarea 8.3): solo para ver; vacío = sin capturar.
+        "cost": _money(variant.cost) if variant.cost is not None else None,
         "stock": variant.stock,
         "reserved": reserved.get(variant.id, 0),
         "is_active": variant.is_active,
@@ -184,6 +187,7 @@ def _inventory_items(products):
 def _inventory_item(product, reserved):
     active = [v for v in product.variants if v.is_active]
     prices = [v.price for v in active]
+    costs = [v.cost for v in active if v.cost is not None]
     category = product.category
     first_image = product.images[0] if product.images else None
     return {
@@ -205,6 +209,11 @@ def _inventory_item(product, reserved):
         # Precio y existencias de las variantes activas (las que se venden).
         "price_min": _money(min(prices)) if prices else None,
         "price_max": _money(max(prices)) if prices else None,
+        # Costo de las variantes activas (tarea 8.3): el rango y cuántas no lo
+        # tienen capturado, para avisar de que el rango está incompleto.
+        "cost_min": _money(min(costs)) if costs else None,
+        "cost_max": _money(max(costs)) if costs else None,
+        "cost_missing": len(active) - len(costs),
         "stock_total": sum(v.stock for v in active),
         "variant_count": len(product.variants),
         "active_variant_count": len(active),

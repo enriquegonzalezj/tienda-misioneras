@@ -12,6 +12,10 @@ import { formatPrice } from "../../utils/formatPrice";
 // "N apartadas" (tarea 5.5): unidades en pedidos pendientes de pago. Ya están
 // descontadas de las existencias; si el pedido vence, vuelven solas.
 //
+// Costo (tarea 8.3): solo para ver, en el producto (rango de las variantes
+// activas) y en cada variante. Se cambia dentro del producto. Nunca sale en la
+// tienda: solo lo manda GET /api/admin/products, con sesión de administración.
+//
 // No guarda nada: avisa de cada cambio con onEdit y la página junta los
 // cambios de todos los productos en la barra "Guardar".
 //
@@ -24,7 +28,7 @@ import { formatPrice } from "../../utils/formatPrice";
 
 // Columnas de la tabla de escritorio, compartidas con la cabecera (Inventory.jsx).
 export const PRODUCT_COLUMNS =
-    "xl:grid-cols-[44px_minmax(0,2.6fr)_minmax(0,1.3fr)_128px_128px_minmax(0,1.2fr)_96px]";
+    "xl:grid-cols-[44px_minmax(0,2.5fr)_minmax(0,1fr)_108px_120px_minmax(0,1fr)_minmax(0,1fr)_76px]";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -38,6 +42,17 @@ const priceText = ({ price_min: min, price_max: max }) => {
     return min === max ? formatPrice(min) : `Desde ${formatPrice(min)}`;
 };
 
+// Costo de las variantes activas: uno solo o el rango ("$80.00 a $120.00").
+// Con el rango se ve el más alto, que es el del peor margen.
+const costText = ({ cost_min: min, cost_max: max }) => {
+    if (min === null) return "Sin costo";
+    return min === max ? formatPrice(min) : `${formatPrice(min)} a ${formatPrice(max)}`;
+};
+
+// Aviso si a algunas variantes activas les falta el costo (el rango no las cuenta).
+const costMissingText = (product) =>
+    product.cost_min !== null && product.cost_missing > 0 ? `${product.cost_missing} sin costo` : null;
+
 // "Agotado" si se acabaron todas las variantes activas; si no, cuántas.
 const soldOutText = (product) => {
     if (!product.sold_out_count) return null;
@@ -47,6 +62,7 @@ const soldOutText = (product) => {
 
 export const InventoryProduct = ({ product, expanded, edits, errors, onToggle, onEdit }) => {
     const soldOut = soldOutText(product);
+    const costMissing = costMissingText(product);
     const editUrl = `/admin/productos/${product.id}`;
     const variantsId = `inventory-variants-${product.id}`;
     const toggleLabel = `${expanded ? "Ocultar" : "Ver"} variantes de ${product.name}`;
@@ -113,6 +129,10 @@ export const InventoryProduct = ({ product, expanded, edits, errors, onToggle, o
                 </span>
                 <span className="font-semibold tabular-nums">{priceText(product)}</span>
                 <div>
+                    <div className={`tabular-nums ${product.cost_min === null ? "text-muted" : ""}`}>{costText(product)}</div>
+                    {costMissing && <span className="block text-sm text-muted">{costMissing}</span>}
+                </div>
+                <div>
                     <div className="font-semibold tabular-nums">{product.stock_total}</div>
                     {reservedNote}
                     {soldOutNote}
@@ -151,7 +171,19 @@ export const InventoryProduct = ({ product, expanded, edits, errors, onToggle, o
                 <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2">
                     <div className="text-sm">
                         <span className="font-bold">{priceText(product)}</span>
-                        <span className="text-muted"> · {product.stock_total} en existencia</span>
+                        {/* Cada dato sin partirse por dentro: la línea se corta después de cada
+                            " · " (el espacio de antes no se parte, así el punto no empieza la línea). */}
+                        <span className="text-muted">
+                            {"\u00a0· "}
+                            <span className="whitespace-nowrap">
+                                {product.cost_min === null ? "Sin costo" : `Costo ${costText(product)}`}
+                            </span>
+                            {costMissing && <span className="whitespace-nowrap">{` (${costMissing})`}</span>}
+                        </span>
+                        <span className="text-muted">
+                            {"\u00a0· "}
+                            <span className="whitespace-nowrap">{product.stock_total} en existencia</span>
+                        </span>
                         {product.reserved_total > 0 && (
                             <span className="text-muted"> · {plural(product.reserved_total, "apartada", "apartadas")}</span>
                         )}
@@ -179,6 +211,7 @@ export const InventoryProduct = ({ product, expanded, edits, errors, onToggle, o
                         <span>Variante</span>
                         <span>SKU</span>
                         <span>Precio</span>
+                        <span>Costo</span>
                         <span>Existencias</span>
                         <span />
                     </div>
@@ -200,7 +233,7 @@ export const InventoryProduct = ({ product, expanded, edits, errors, onToggle, o
     );
 };
 
-const VARIANT_COLUMNS = "xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_140px_140px_minmax(0,1fr)]";
+const VARIANT_COLUMNS = "xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_140px_110px_140px_minmax(0,1fr)]";
 
 const INPUT =
     "h-11 w-full rounded-lg border bg-surface px-3 text-base tabular-nums text-primary " +
@@ -267,6 +300,18 @@ const VariantRow = ({ variant, edit, errors, onEdit }) => {
                 {priceError && <FieldError id={`${priceId}-error`} text={priceError} />}
             </div>
 
+            {/* Costo, solo para ver. En el celular va en su propia línea, debajo de
+                precio y existencias (order-1); en escritorio, en su columna. */}
+            <p className="order-1 col-span-2 text-sm xl:order-none xl:col-span-1 xl:text-base">
+                <span className="font-semibold xl:sr-only">
+                    Costo<span className="sr-only"> de {label}</span>
+                </span>
+                <span className="xl:hidden">: </span>
+                <span className={`tabular-nums ${variant.cost === null ? "text-muted" : ""}`}>
+                    {variant.cost === null ? "Sin costo" : formatPrice(variant.cost)}
+                </span>
+            </p>
+
             <div>
                 <label htmlFor={stockId} className="mb-1 block text-sm font-semibold xl:sr-only">
                     Existencias <span className="sr-only">de {label}</span>
@@ -291,7 +336,7 @@ const VariantRow = ({ variant, edit, errors, onEdit }) => {
                 {stockError && <FieldError id={`${stockId}-error`} text={stockError} />}
             </div>
 
-            <span className="col-span-2 flex flex-wrap gap-2 xl:col-span-1">
+            <span className="order-2 col-span-2 flex flex-wrap gap-2 xl:order-none xl:col-span-1">
                 {soldOut && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-alt px-2.5 py-0.5 text-sm font-semibold">
                         <span className="size-2 rounded-full bg-alert" aria-hidden="true" />

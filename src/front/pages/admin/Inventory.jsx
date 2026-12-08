@@ -420,6 +420,7 @@ export const Inventory = () => {
                         <span>Categoría</span>
                         <span>Estado</span>
                         <span>Precio</span>
+                        <span>Costo</span>
                         <span>Existencias</span>
                         <span />
                     </div>
