@@ -28,6 +28,7 @@ from api.admin_orders import admin_orders
 from api.admin_donations import admin_donations
 from api.admin_history import admin_history
 from api.admin_settings import admin_settings
+from api.admin_dashboard import admin_dashboard
 from api.donations import donations
 from api.images import MAX_REQUEST_BYTES
 from api.seo import page_for, render_index, seo
@@ -146,6 +147,8 @@ app.register_blueprint(admin_donations, url_prefix="/api/admin")
 app.register_blueprint(admin_history, url_prefix="/api/admin")
 # Ajustes de la tienda (tarea 6.1): /api/admin/settings (IVA, comisión y margen mínimo)
 app.register_blueprint(admin_settings, url_prefix="/api/admin")
+# Resumen del panel (tarea 6.3): /api/admin/dashboard, solo lectura (ventas, costo y margen)
+app.register_blueprint(admin_dashboard, url_prefix="/api/admin")
 # Archivos para buscadores (tarea 5.7): /robots.txt y /sitemap.xml, sin prefijo
 app.register_blueprint(seo)
 
