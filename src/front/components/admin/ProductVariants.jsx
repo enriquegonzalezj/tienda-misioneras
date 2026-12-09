@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
+import { marginOf, parseAmount, parsePercent, suggestedPrice } from "../../utils/margin";
 import { variantLabel } from "../../utils/productVariants";
 import { AlertIcon } from "../FormField";
+import { MarginValue } from "./Margin";
 import { FormSection } from "./ProductDetails";
 import { Toggle } from "./Toggle";
 
@@ -20,6 +22,12 @@ import { Toggle } from "./Toggle";
 //
 // `errors` usa las claves del servidor: variants, variants.2.sku,
 // variants.2.values, variants.2.price, variants.2.cost y variants.2.stock.
+//
+// Margen (tarea 6.1): bajo el costo de cada variante, su margen con lo que hay
+// escrito (IVA, comisión de Mercado Pago y margen mínimo de Ajustes) y, si una
+// campaña vigente la rebaja y el precio no se cambió, también el margen con
+// ese descuento. "Calcular precios" pone el precio para un margen deseado en
+// las variantes con costo. Sin `marginSettings` (no cargaron), no se muestra.
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary";
 const INPUT =
@@ -42,8 +50,20 @@ const ORDER_REST = "@lg:order-3 @2xl:order-none";
 
 const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`;
 
-// onEdit(índice, campo, valor); onRemove(índice); onRestore(); onApplyAll({ price?, cost? })
-export const ProductVariants = ({ variants, options, errors, removedCount, onEdit, onRemove, onRestore, onApplyAll }) => {
+// onEdit(índice, campo, valor); onRemove(índice); onRestore(); onApplyAll({ price?, cost? });
+// onApplyMargin(porcentaje) -> { changed, skipped }
+export const ProductVariants = ({
+    variants,
+    options,
+    errors,
+    removedCount,
+    onEdit,
+    onRemove,
+    onRestore,
+    onApplyAll,
+    marginSettings,
+    onApplyMargin,
+}) => {
     const [bulk, setBulk] = useState({ price: "", cost: "" });
     const hasOptions = variants.some((variant) => variant.valueKeys.length > 0);
 
@@ -70,6 +90,8 @@ export const ProductVariants = ({ variants, options, errors, removedCount, onEdi
                     <span>{errors.variants}</span>
                 </p>
             )}
+
+            {marginSettings && <MarginCalculator settings={marginSettings} onApply={onApplyMargin} />}
 
             {variants.length > 1 && (
                 <div className="flex flex-wrap items-end gap-3 rounded-lg bg-surface-alt p-4">
@@ -109,6 +131,7 @@ export const ProductVariants = ({ variants, options, errors, removedCount, onEdi
                             label={variantLabel(variant, options)}
                             swatches={swatchesOf(variant, options)}
                             canRemove={hasOptions}
+                            marginSettings={marginSettings}
                             errors={{
                                 values: errors[`variants.${index}.values`],
                                 sku: errors[`variants.${index}.sku`],
@@ -135,7 +158,8 @@ export const ProductVariants = ({ variants, options, errors, removedCount, onEdi
             )}
 
             <p className="text-sm text-muted">
-                El costo no se muestra en la tienda: sirve para calcular el margen.
+                El costo y el margen no se muestran en la tienda.
+                {marginSettings && " El margen descuenta el IVA y la comisión de Mercado Pago (una pieza por pedido)."}
                 {hasOptions && " Una variante con ventas no se quita: se desactiva."}
             </p>
         </FormSection>
@@ -150,9 +174,18 @@ const swatchesOf = (variant, options) =>
         .filter((value) => value.swatch_hex)
         .map((value) => ({ key: value.key, hex: value.swatch_hex }));
 
-const VariantRow = ({ variant, label, swatches, canRemove, errors, onEdit, onRemove }) => {
+const VariantRow = ({ variant, label, swatches, canRemove, marginSettings, errors, onEdit, onRemove }) => {
     const id = useId();
     const soldOut = variant.is_active && variant.stock.trim() === "0";
+    const price = parseAmount(variant.price);
+    const cost = parseAmount(variant.cost);
+    const margin = marginSettings ? marginOf(price, cost, marginSettings) : null;
+    // El precio de campaña sale del precio guardado: si se cambia el precio, ya
+    // no vale hasta guardar.
+    const campaign =
+        marginSettings && variant.campaignPrice && price !== null && price === Number(variant.savedPrice)
+            ? variant.campaignPrice
+            : null;
 
     return (
         <li
@@ -203,12 +236,27 @@ const VariantRow = ({ variant, label, swatches, canRemove, errors, onEdit, onRem
 
             <Cell id={`${id}-cost`} label="Costo" of={label} error={errors.cost} className={`col-span-3 @lg:col-span-1 ${ORDER_REST}`}>
                 {(field) => (
-                    <MoneyInput
-                        {...field}
-                        placeholder="Opcional"
-                        value={variant.cost}
-                        onChange={(value) => onEdit("cost", value)}
-                    />
+                    <>
+                        <MoneyInput
+                            {...field}
+                            placeholder="Opcional"
+                            value={variant.cost}
+                            onChange={(value) => onEdit("cost", value)}
+                        />
+                        {marginSettings && (
+                            <p className="mt-1 text-xs">
+                                <span className="text-muted">Margen </span>
+                                <MarginValue margin={margin} settings={marginSettings} missing="sin costo" />
+                                <span className="sr-only"> de {label}</span>
+                            </p>
+                        )}
+                        {campaign && cost !== null && (
+                            <p className="mt-1 text-xs">
+                                <span className="text-muted">Con «{campaign.campaign}»: </span>
+                                <MarginValue margin={marginOf(Number(campaign.price), cost, marginSettings)} settings={marginSettings} />
+                            </p>
+                        )}
+                    </>
                 )}
             </Cell>
 
@@ -306,6 +354,75 @@ const MoneyInput = ({ onChange, ...props }) => (
         />
     </div>
 );
+
+// "Calcular precios": el precio para un margen deseado, en cada variante con
+// costo (con IVA y comisión, redondeado hacia arriba al peso).
+const MarginCalculator = ({ settings, onApply }) => {
+    const id = useId();
+    const [target, setTarget] = useState("");
+    const [result, setResult] = useState("");
+    const value = parsePercent(target);
+
+    const apply = () => {
+        if (value === null) return;
+        if (suggestedPrice(0, value, settings) === null) {
+            setResult("Con ese margen no alcanza: la comisión no deja llegar. Prueba un margen menor.");
+            return;
+        }
+        const { changed, skipped } = onApply(value);
+        const parts = [];
+        if (changed) parts.push(`Se calculó el precio de ${plural(changed, "variante", "variantes")}.`);
+        if (skipped) parts.push(`${plural(skipped, "variante sin costo no cambió", "variantes sin costo no cambiaron")}.`);
+        if (!changed && !skipped) parts.push("No hay variantes.");
+        setResult(`${parts.join(" ")}${changed ? " Revisa y guarda los cambios." : ""}`);
+    };
+
+    return (
+        <div className="rounded-lg bg-surface-alt p-4">
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="w-40">
+                    <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+                        Margen deseado
+                    </label>
+                    <div className="relative">
+                        <input
+                            id={id}
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            placeholder={String(settings.min_margin)}
+                            value={target}
+                            onChange={(event) => {
+                                setTarget(event.target.value);
+                                setResult("");
+                            }}
+                            onKeyDown={(event) => {
+                                // Intro calcula, sin mandar el formulario del producto.
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    apply();
+                                }
+                            }}
+                            className={`${INPUT} pr-8`}
+                        />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                            %
+                        </span>
+                    </div>
+                </div>
+                <button type="button" onClick={apply} disabled={value === null} className={SMALL_OUTLINE}>
+                    Calcular precios
+                </button>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+                Pone en cada variante con costo el precio para ese margen, con IVA y comisión de Mercado Pago, redondeado al peso.
+            </p>
+            <p role="status" className="text-sm font-semibold">
+                {result}
+            </p>
+        </div>
+    );
+};
 
 const BulkField = ({ label, value, onChange }) => {
     const id = useId();

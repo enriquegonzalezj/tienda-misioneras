@@ -1,7 +1,9 @@
 // Muestra un importe en pesos mexicanos: "250.00" -> "$250.00", "1250" -> "$1,250.00".
 //
 // Solo da formato para la pantalla. Precios, descuentos, envío y totales los
-// calcula siempre el servidor; el frontend nunca hace cuentas con dinero.
+// calcula siempre el servidor; el frontend nunca hace cuentas con dinero que
+// se cobre. Única excepción: el margen del panel (utils/margin.js, tarea 6.1),
+// que es solo informativo y cambia mientras se escribe.
 //
 // La API manda los importes como texto ("15.00") para no perder centavos.
 // Intl.NumberFormat es del propio navegador: pone el signo, las comas de miles

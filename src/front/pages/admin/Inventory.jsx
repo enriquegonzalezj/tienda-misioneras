@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
-import { getAdminCategories, getAdminProducts, updateVariants } from "../../api/admin";
+import { getAdminCategories, getAdminProducts, getAdminSettings, updateVariants } from "../../api/admin";
 import { FIELD } from "../../components/FormField";
 import { InventoryProduct, PRODUCT_COLUMNS } from "../../components/admin/InventoryProduct";
 import { SaveBar } from "../../components/admin/SaveBar";
@@ -80,6 +80,9 @@ export const Inventory = () => {
         cache.has(key) ? { status: "ready", data: cache.get(key) } : { status: "loading", data: null }
     );
     const categories = useRequest(getAdminCategories);
+    // Ajustes para el margen (tarea 6.1); si no cargan, la lista sale sin margen.
+    const settingsRequest = useRequest(getAdminSettings);
+    const marginSettings = settingsRequest.status === "ready" ? settingsRequest.data.settings : null;
     const [searchText, setSearchText] = useState(filters.q);
     const [expanded, setExpanded] = useState(() => new Set());
     const [edits, setEdits] = useState({}); // { [variantId]: { price, stock } }, como texto
@@ -420,7 +423,7 @@ export const Inventory = () => {
                         <span>Categoría</span>
                         <span>Estado</span>
                         <span>Precio</span>
-                        <span>Costo</span>
+                        <span>{marginSettings ? "Costo y margen" : "Costo"}</span>
                         <span>Existencias</span>
                         <span />
                     </div>
@@ -434,6 +437,7 @@ export const Inventory = () => {
                                     expanded={expanded.has(product.id)}
                                     edits={edits}
                                     errors={errors}
+                                    marginSettings={marginSettings}
                                     onToggle={() => toggle(product.id)}
                                     onEdit={handleEdit}
                                 />

@@ -17,6 +17,8 @@ const SECTIONS = [
     { to: "/admin/campanas", label: "Campañas", Icon: TagIcon },
     // Historial (tarea 8.9): qué cuenta hizo cada cambio (/admin/historial).
     { to: "/admin/historial", label: "Historial", Icon: ClockIcon },
+    // Ajustes (tarea 6.1): IVA, comisión de Mercado Pago y margen mínimo (/admin/ajustes).
+    { to: "/admin/ajustes", label: "Ajustes", Icon: SlidersIcon },
 ];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface";
@@ -121,6 +123,17 @@ function ClockIcon() {
         <svg {...iconProps}>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
+        </svg>
+    );
+}
+
+function SlidersIcon() {
+    return (
+        <svg {...iconProps}>
+            <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+            <circle cx="16" cy="6" r="2" />
+            <circle cx="10" cy="12" r="2" />
+            <circle cx="18" cy="18" r="2" />
         </svg>
     );
 }

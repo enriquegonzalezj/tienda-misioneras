@@ -23,6 +23,7 @@ import { ResetPassword } from "./pages/ResetPassword";
 import { ShippingReturns } from "./pages/ShippingReturns";
 import { Shop } from "./pages/Shop";
 import { Activity } from "./pages/admin/Activity";
+import { Settings } from "./pages/admin/Settings";
 import { AdminLayout, AdminNotFound } from "./pages/admin/AdminLayout";
 import { AdminLogin } from "./pages/admin/AdminLogin";
 import { CampaignForm } from "./pages/admin/CampaignForm";
@@ -94,6 +95,7 @@ export const router = createBrowserRouter(
                 <Route path="campanas/:id" element={<CampaignForm />} />
                 {/* Historial (tarea 8.9): solo la lista, de solo lectura. */}
                 <Route path="historial" element={<Activity />} />
+                <Route path="ajustes" element={<Settings />} />
                 <Route path="*" element={<AdminNotFound />} />
             </Route>
         </>

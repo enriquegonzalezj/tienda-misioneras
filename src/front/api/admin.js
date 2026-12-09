@@ -148,6 +148,13 @@ export const setOrderStatus = (id, status, currentStatus, trackingNumber) =>
         body: { status, current_status: currentStatus, tracking_number: trackingNumber },
     });
 
+// Ajustes de la tienda (tarea 6.1, /admin/ajustes): tasa de IVA, comisión de
+// Mercado Pago y margen mínimo, para la calculadora de precio y margen.
+// Responde { settings }; guardar responde además { message }.
+const SETTINGS = "/api/admin/settings";
+export const getAdminSettings = (signal) => apiRequest(SETTINGS, { signal });
+export const updateAdminSettings = (body) => apiRequest(SETTINGS, { method: "PUT", body });
+
 // Historial del panel (tarea 8.9, /admin/historial), solo lectura. Filtros
 // opcionales { area, user, from, to, offset }; responde { total, limit, offset,
 // accounts, items }.

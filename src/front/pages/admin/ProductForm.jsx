@@ -6,6 +6,7 @@ import {
     deleteProduct,
     getAdminCategories,
     getAdminProduct,
+    getAdminSettings,
     unarchiveProduct,
     updateProduct,
 } from "../../api/admin";
@@ -20,6 +21,7 @@ import { Button } from "../../components/Button";
 import { LoadError } from "../../components/LoadError";
 import { useRequest } from "../../hooks/useRequest";
 import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
+import { parseAmount, suggestedPrice } from "../../utils/margin";
 import { blankVariant, buildVariants, comboKey, missingCount, valueKeysOf, variantValues } from "../../utils/productVariants";
 import { AdminNotFound } from "./AdminLayout";
 
@@ -41,6 +43,11 @@ import { AdminNotFound } from "./AdminLayout";
 // en Opciones vuelve a armar la lista, conserva los datos de las combinaciones
 // que ya existían y solo crea las que llevan un valor nuevo. Una combinación
 // quitada a mano no vuelve sola, ni después de guardar.
+//
+// Margen (tarea 6.1): con los ajustes de /admin/ajustes, cada variante muestra
+// su margen mientras se escriben precio y costo, y "Calcular precios" pone el
+// precio para un margen deseado (utils/margin.js). Si los ajustes no cargan,
+// el formulario funciona igual, sin margen.
 
 const TEXT_FIELDS = ["name", "slug", "subtitle", "card_subtitle", "description", "seo_description"];
 
@@ -92,6 +99,11 @@ const formFrom = (product) => {
             is_active: variant.is_active,
             has_sales: variant.has_sales,
             units_sold: variant.units_sold,
+            // Para el margen con descuento (tarea 6.1): el precio guardado y el
+            // de la campaña vigente que la rebaja ({ price, campaign } o null).
+            // No van al servidor (bodyOf no los mira).
+            savedPrice: variant.price,
+            campaignPrice: variant.campaign_price,
         })),
     };
 };
@@ -162,6 +174,8 @@ const ProductEditor = ({ productId }) => {
     );
     const loaded = useRequest(loadProduct);
     const categories = useRequest(getAdminCategories);
+    const settingsRequest = useRequest(getAdminSettings);
+    const marginSettings = settingsRequest.status === "ready" ? settingsRequest.data.settings : null;
 
     // Lo guardado (la última respuesta del servidor) y lo que hay en pantalla.
     const [product, setProduct] = useState(null);
@@ -289,6 +303,26 @@ const ProductEditor = ({ productId }) => {
             )
         );
         setNotice(null);
+    };
+
+    // "Calcular precios" (tarea 6.1): el precio para `target` % de margen en
+    // cada variante con costo. Devuelve cuántas cambiaron y cuántas no tienen
+    // costo, para el aviso de la sección.
+    const applyMargin = (target) => {
+        const prices = form.variants.map((variant) => {
+            const price = suggestedPrice(parseAmount(variant.cost), target, marginSettings);
+            return price === null ? null : `${price}.00`;
+        });
+        setForm((current) => ({
+            ...current,
+            variants: current.variants.map((variant, i) => (prices[i] === null ? variant : { ...variant, price: prices[i] })),
+        }));
+        setErrors((current) =>
+            withoutErrors(current, prices.flatMap((price, i) => (price === null ? [] : [`variants.${i}.price`])))
+        );
+        setNotice(null);
+        const changed = prices.filter((price) => price !== null).length;
+        return { changed, skipped: prices.length - changed };
     };
 
     // Fotos nuevas (subir, mover, quitar o texto alternativo): solo cambia lo
@@ -511,6 +545,8 @@ const ProductEditor = ({ productId }) => {
                             onRemove={removeVariant}
                             onRestore={restoreVariants}
                             onApplyAll={applyToAll}
+                            marginSettings={marginSettings}
+                            onApplyMargin={applyMargin}
                         />
                     </div>
 
