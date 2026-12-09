@@ -13,6 +13,9 @@ exactas, el SKU y los ids: lo necesita quien administra. El costo de compra
 sale en la ficha del producto y, desde la tarea 8.3, en la lista del
 Inventario, solo para ver (se cambia en la ficha). Nunca en la API pública.
 
+Tarea 8.9: cada cambio deja su renglón en el historial del panel
+(admin_activity.record), en la misma transacción.
+
 Estados de un producto en el panel:
   - archivado: archived_at con fecha (siempre oculto; la base lo garantiza);
   - visible: activo y con al menos una variante activa (lo mismo que la tienda);
@@ -25,6 +28,7 @@ from sqlalchemy import and_, case, exists, func, not_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
+from api import admin_activity
 from api.auth import admin_required
 from api.catalog import _computed_subtitle, _image_url
 from api.images import destroy_images
@@ -444,11 +448,12 @@ def update_variants():
             payload={"conflicts": conflicts},
         )
 
-    # 4. Guardar todo junto.
+    # 4. Guardar todo junto, con un renglón del historial por producto (8.9).
     for variant_id, fields in parsed.items():
         for field, (new, _old) in fields.items():
             setattr(variants[variant_id], field, new)
     product_ids = {variants[variant_id].product_id for variant_id in parsed}
+    _record_quick_edit(variants, parsed)
     db.session.commit()
 
     # Las filas de esos productos, ya actualizadas (totales y avisos de agotado).
@@ -460,6 +465,30 @@ def update_variants():
         "items": _inventory_items(products),
         "counts": _counts(),
     })
+
+
+def _record_quick_edit(variants, parsed):
+    """Historial de la edición rápida: un renglón por producto con el antes y el
+    después de cada precio o existencia que cambió."""
+    words = {"price": "Precio", "stock": "Existencias"}
+    by_product = {}
+    for variant_id in sorted(parsed):
+        variant = variants[variant_id]
+        product = variant.product
+        changes = by_product.setdefault(product.id, (product, []))[1]
+        values = " / ".join(v["value"] for v in _variant_values(product, variant))
+        label = f"{variant.sku} ({values})" if values else variant.sku
+        for field, (new, old) in parsed[variant_id].items():
+            if new == old:
+                continue
+            if field == "price":
+                old, new = admin_activity.money(old), admin_activity.money(new)
+            else:
+                old, new = str(old), str(new)
+            changes.append({"field": f"{label} · {words[field]}", "before": old, "after": new})
+    for product, changes in by_product.values():
+        if changes:
+            admin_activity.record("product.quick_edit", "product", product, product.name, changes)
 
 
 # --- Ficha del producto en el panel ---------------------------------------
@@ -584,6 +613,9 @@ def create_product():
     cleaned = validate_product(request.get_json(silent=True))
     product = save_product(None, cleaned)
     product_id = product.id
+    admin_activity.record(
+        "product.create", "product", product, product.name, admin_activity.product_created(product)
+    )
     _commit()
     return _detail_response(product_id, f"Producto «{cleaned['fields']['name']}» creado.", 201)
 
@@ -597,7 +629,11 @@ def update_product(product_id):
     product = _product_or_404(product_id)
     cleaned = validate_product(request.get_json(silent=True), product)
     check_stock_changes(cleaned)
+    before = admin_activity.product_snapshot(product)
     save_product(product, cleaned)
+    changes = admin_activity.product_diff(before, admin_activity.product_snapshot(product))
+    if changes:  # guardar sin cambiar nada no deja renglón
+        admin_activity.record("product.update", "product", product, product.name, changes)
     _commit()
     return _detail_response(product_id, "Cambios guardados.")
 
@@ -614,6 +650,7 @@ def delete_product(product_id):
         )
     name = product.name
     public_ids = [image.public_id for image in product.images]
+    admin_activity.record("product.delete", "product", product, name)
     db.session.delete(product)
     _commit()
     # Sus fotos se borran en la base con el producto (CASCADE) y aquí en Cloudinary.
@@ -630,6 +667,7 @@ def archive_product(product_id):
         raise APIException("Ya está archivado.", status_code=400)
     product.is_active = False
     product.archived_at = datetime.now(timezone.utc)
+    admin_activity.record("product.archive", "product", product, product.name)
     _commit()
     return _detail_response(product_id, f"Producto «{product.name}» archivado.")
 
@@ -642,5 +680,6 @@ def unarchive_product(product_id):
     if product.archived_at is None:
         raise APIException("No está archivado.", status_code=400)
     product.archived_at = None
+    admin_activity.record("product.unarchive", "product", product, product.name)
     _commit()
     return _detail_response(product_id, f"Producto «{product.name}» desarchivado. Sigue oculto hasta que lo actives.")

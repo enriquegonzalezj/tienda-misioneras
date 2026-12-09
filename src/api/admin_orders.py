@@ -35,6 +35,10 @@ administración. Nunca el costo (unit_cost, para la Etapa 2) ni datos de pago.
 
 Todas las rutas llevan @admin_required (sesión de administración y, en POST y
 PUT, la cabecera X-CSRF-TOKEN).
+
+Tarea 8.9: cada cambio deja su renglón en el historial del panel, en la misma
+transacción (admin_activity.record), con el folio y nunca datos de la
+compradora. De la guía solo queda que se puso, cambió o quitó, sin el número.
 """
 import logging
 import re
@@ -44,7 +48,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import selectinload
 
-from api import notifications
+from api import admin_activity, notifications
 from api.admin_products import _like_pattern, _money
 from api.auth import admin_required
 from api.checkout import REPLACED_REASON, STORE_CANCEL_REASON, _folio
@@ -90,6 +94,13 @@ STATUS_WORDS = {
     "paid": "pagado",
     "shipped": "enviado",
     "delivered": "entregado",
+}
+# Para el historial (tarea 8.9).
+HISTORY_STATUS = {
+    "paid": "Pagado",
+    "shipped": "Enviado",
+    "delivered": "Entregado",
+    "cancelled": "Cancelado",
 }
 
 
@@ -407,6 +418,10 @@ def set_status(order_id):
             payload={"code": "not_allowed", "status": order.status},
         )
 
+    changes = [{"field": "Estado", "before": HISTORY_STATUS[order.status], "after": HISTORY_STATUS[target]}]
+    if forward and target == "shipped" and tracking is not None:
+        changes.append({"field": "Número de guía", "changed": True})
+    admin_activity.record("order.status", "order", order, _folio(order), changes)
     order.status = target
     db.session.commit()
     # Después de guardar (tarea 5.2): "Tu pedido va en camino" o "Tu pedido se
@@ -437,6 +452,17 @@ def set_tracking(order_id):
             payload={"code": "not_allowed", "status": order.status},
         )
     changed = tracking is not None and tracking != order.tracking_number
+    if tracking != order.tracking_number:
+        if order.tracking_number is None:
+            word = "se puso"
+        elif tracking is None:
+            word = "se quitó"
+        else:
+            word = "cambió"
+        admin_activity.record(
+            "order.tracking", "order", order, _folio(order),
+            [{"field": "Número de guía", "after": word}],
+        )
     order.tracking_number = tracking
     db.session.commit()
     # Guía nueva o distinta en un pedido que ya salió (tarea 5.2): le llega a la
@@ -537,6 +563,16 @@ def cancel_order(order_id):
             .values(stock=ProductVariant.stock + quantities[variant_id])
         )
 
+    if refund:
+        refund_word = "Total, por Mercado Pago"
+    elif order.refunded_at is not None:
+        refund_word = "Ya se había reembolsado en Mercado Pago"
+    else:
+        refund_word = "Sin reembolso (no tenía pago de Mercado Pago)"
+    admin_activity.record("order.cancel", "order", order, folio, [
+        {"field": "Estado", "before": HISTORY_STATUS["paid"], "after": HISTORY_STATUS["cancelled"]},
+        {"field": "Reembolso", "after": refund_word},
+    ])
     order.status = "cancelled"
     order.cancel_reason = STORE_CANCEL_REASON
     if refund:

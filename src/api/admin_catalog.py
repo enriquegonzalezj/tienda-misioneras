@@ -9,11 +9,14 @@ pública (catalog.py), aquí se cuentan también los productos ocultos y archiva
 
 Cada cambio responde con el árbol completo de categorías, para que la pantalla
 se dibuje con lo que de verdad quedó guardado.
+Tarea 8.9: cada cambio deja su renglón en el historial del panel, en la misma
+transacción (admin_activity.record).
 """
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from api import admin_activity
 from api.auth import admin_required
 from api.catalog import _image_url
 from api.images import destroy_image
@@ -290,6 +293,9 @@ def create_category():
     parent_id = parent.id if parent else None
     category = Category(**fields, parent_id=parent_id, sort_order=_next_position(parent_id))
     db.session.add(category)
+    parent_name = parent.name if parent else None
+    details = [{"field": "Categoría principal", "after": parent_name}] if parent_name else None
+    admin_activity.record("category.create", "category", category, category.name, details)
     _commit()
     return _tree_response(f"Categoría «{category.name}» creada.", 201)
 
@@ -299,6 +305,7 @@ def create_category():
 def update_category(category_id):
     category = _category_or_404(category_id)
     fields = _validated_fields(_json_body(), category)
+    before = admin_activity.category_snapshot(category)
     parent = fields.pop("parent")
     new_parent_id = parent.id if parent else None
     if new_parent_id != category.parent_id:
@@ -307,6 +314,9 @@ def update_category(category_id):
         category.parent_id = new_parent_id
     for key, value in fields.items():
         setattr(category, key, value)
+    changes = admin_activity.diff(before, admin_activity.category_snapshot(category))
+    if changes:  # guardar sin cambiar nada no deja renglón
+        admin_activity.record("category.update", "category", category, category.name, changes)
     _commit()
     return _tree_response("Cambios guardados.")
 
@@ -329,6 +339,10 @@ def move_category(category_id):
     # Se renumera todo el grupo (0, 1, 2...) por si había posiciones repetidas.
     for position, sibling in enumerate(siblings):
         sibling.sort_order = position
+    admin_activity.record(
+        "category.move", "category", category, category.name,
+        [{"field": "Posición", "before": str(index + 1), "after": str(target + 1)}],
+    )
     _commit()
     return _tree_response()
 
@@ -355,6 +369,7 @@ def delete_category(category_id):
         )
     name = category.name
     image_public_id = category.image_public_id
+    admin_activity.record("category.delete", "category", category, name)
     db.session.delete(category)
     _commit()
     destroy_image(image_public_id)  # después de borrar en la base (ver images.py)

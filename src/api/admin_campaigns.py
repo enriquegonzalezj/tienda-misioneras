@@ -32,6 +32,8 @@ Enrique del 13 y 14 nov):
 
 Todas las rutas llevan @admin_required (sesión de administración y, en POST, PUT
 y DELETE, la cabecera X-CSRF-TOKEN).
+Tarea 8.9: cada cambio deja su renglón en el historial del panel, en la misma
+transacción (admin_activity.record).
 """
 from datetime import date
 
@@ -41,6 +43,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from api.admin_products import _like_pattern, _money, _status, _variant_values
+from api import admin_activity
 from api.auth import admin_required
 from api.models import Campaign, CampaignVariant, Order, OrderItem, Product, ProductVariant, db
 from api.pricing import today_in_mexico
@@ -549,6 +552,13 @@ def create_campaign():
     campaign = Campaign()
     _save(campaign, fields, items)
     db.session.add(campaign)
+    snapshot = admin_activity.campaign_snapshot(campaign)
+    created = [
+        {"field": label, "after": value}
+        for key, (label, value, hidden) in snapshot.items()
+        if not hidden and value is not None and key not in ("name", "is_active")
+    ]
+    admin_activity.record("campaign.create", "campaign", campaign, campaign.name, created)
     _commit()
     return _detail_response(campaign.id, f"Campaña «{campaign.name}» creada.", 201)
 
@@ -561,7 +571,11 @@ def update_campaign(campaign_id):
     pedidos guardan su copia de los precios."""
     campaign = _campaign_or_404(campaign_id)
     fields, items = _validated(_json_body(), campaign)
+    before = admin_activity.campaign_snapshot(campaign)
     _save(campaign, fields, items)
+    changes = admin_activity.campaign_diff(before, admin_activity.campaign_snapshot(campaign))
+    if changes:  # guardar sin cambiar nada no deja renglón
+        admin_activity.record("campaign.update", "campaign", campaign, campaign.name, changes)
     _commit()
     return _detail_response(campaign.id, "Cambios guardados.")
 
@@ -577,6 +591,7 @@ def delete_campaign(campaign_id):
             status_code=409,
         )
     name = campaign.name
+    admin_activity.record("campaign.delete", "campaign", campaign, name)
     db.session.delete(campaign)
     _commit()
     return jsonify({"message": f"Campaña «{name}» borrada."}), 200

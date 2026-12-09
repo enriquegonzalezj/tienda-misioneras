@@ -25,10 +25,13 @@ Orden de las cosas para no dejar nada roto:
     falla, la foto ya no se usa en ningún sitio (solo ocupa espacio).
 
 Todas llevan @admin_required (sesión de administración y cabecera X-CSRF-TOKEN).
+Tarea 8.9: cada cambio deja su renglón en el historial del panel, en la misma
+transacción (admin_activity.record). Del texto alternativo solo queda que cambió.
 """
 from flask import Blueprint, jsonify, request
 from sqlalchemy import select
 
+from api import admin_activity
 from api.admin_catalog import _tree_response
 from api.admin_products import FORM_IMAGE_WIDTH
 from api.auth import admin_required
@@ -98,6 +101,12 @@ def _images_response(product_id, message=None, status=200):
     return jsonify(body), status
 
 
+def _position(product, image):
+    """Número de la foto como se ve en el panel (la 1 es la principal)."""
+    ids = [each.id for each in _images(product.id)]
+    return ids.index(image.id) + 1 if image.id in ids else "?"
+
+
 def _commit_or_destroy(public_id):
     """Guarda; si la base falla, borra en Cloudinary la foto recién subida para
     que no quede suelta, y avisa."""
@@ -158,6 +167,10 @@ def add_product_image(product_id):
         alt_text=product.name[:ALT_TEXT_MAX],
         sort_order=max((image.sort_order for image in images), default=-1) + 1,
     ))
+    admin_activity.record(
+        "image.add", "product", product, product.name,
+        [{"field": "Fotos", "before": str(len(images)), "after": str(len(images) + 1)}],
+    )
     _commit_or_destroy(public_id)
     return _images_response(product_id, "Foto agregada.", 201)
 
@@ -179,6 +192,12 @@ def update_product_image(product_id, image_id):
         raise APIException(
             "Revisa los datos marcados.", status_code=400,
             payload={"errors": {"alt_text": f"Usa como máximo {ALT_TEXT_MAX} caracteres."}},
+        )
+    if value != image.alt_text:
+        product = image.product
+        admin_activity.record(
+            "image.update", "product", product, product.name,
+            [{"field": f"Texto alternativo de la foto {_position(product, image)}", "changed": True}],
         )
     image.alt_text = value
     db.session.commit()
@@ -204,6 +223,10 @@ def move_product_image(product_id, image_id):
     # Se renumeran todas (0, 1, 2...) por si había posiciones repetidas.
     for position, each in enumerate(images):
         each.sort_order = position
+    admin_activity.record(
+        "image.move", "product", product, product.name,
+        [{"field": "Posición de una foto", "before": str(index + 1), "after": str(target + 1)}],
+    )
     db.session.commit()
     message = "Ahora es la foto principal." if target == 0 else None
     return _images_response(product_id, message)
@@ -215,6 +238,11 @@ def delete_product_image(product_id, image_id):
     product = _product_or_404(product_id, lock=True)
     image = _image_or_404(product, image_id)
     public_id = image.public_id
+    count = len(_images(product.id))
+    admin_activity.record(
+        "image.delete", "product", product, product.name,
+        [{"field": "Fotos", "before": str(count), "after": str(count - 1)}],
+    )
     db.session.delete(image)
     db.session.commit()
     destroy_image(public_id)
@@ -243,6 +271,7 @@ def set_category_image(category_id):
         raise
     old_public_id = category.image_public_id
     category.image_public_id = public_id
+    admin_activity.record("category_image.set", "category", category, category.name)
     _commit_or_destroy(public_id)
     destroy_image(old_public_id)
     return _tree_response("Imagen de la tarjeta guardada.")
@@ -256,6 +285,7 @@ def delete_category_image(category_id):
     if not public_id:
         raise APIException("No tiene imagen propia.", status_code=400)
     category.image_public_id = None
+    admin_activity.record("category_image.delete", "category", category, category.name)
     db.session.commit()
     destroy_image(public_id)
     return _tree_response("Imagen de la tarjeta quitada.")

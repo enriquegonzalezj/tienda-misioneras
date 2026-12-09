@@ -3,6 +3,8 @@ Acceso seguro (tarea 1.5): sesión con JWT en cookies, registro, inicio y cierre
 de sesión, recuperación de contraseña y decoradores para proteger rutas por rol.
 Tarea 5.2: el enlace de recuperación llega por correo (emails.py).
 Tarea 4.4: crear la cuenta con los datos de un pedido (register-from-order).
+Tarea 8.9: admin_required apunta qué cuenta hace cada cambio del panel y el
+login de una cuenta de administración deja un renglón en el historial.
 
 Las rutas cuelgan de /api/auth (ver app.py). Los textos que ve la persona no
 marcan género: también compran hombres y puede haber administradores.
@@ -13,7 +15,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from flask_jwt_extended import (
     JWTManager,
     create_access_token,
@@ -31,6 +33,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from api import emails
+from api.admin_activity import record as record_activity
 from api.limiter import email_key, failed_login, limiter
 from api.models import Address, Order, PasswordResetToken, User, db
 from api.passwords import (
@@ -147,6 +150,10 @@ def admin_required(fn):
         verify_jwt_in_request()
         if current_user.role != "admin":
             raise APIException("No tienes permiso para hacer esto.", status_code=403)
+        # Para el historial (tarea 8.9): se guarda el id ahora porque algunas
+        # rutas hacen rollback a mitad (las fotos) y current_user tendría que
+        # volver a la base para leerlo.
+        g.admin_user_id = current_user.id
         return fn(*args, **kwargs)
     return wrapper
 
@@ -372,6 +379,17 @@ def login():
     # desactivada: no se le dice a nadie cuál de las tres cosas pasó.
     if user is None or not user.is_active or not verify_password(user.password_hash, password):
         raise APIException("Correo o contraseña incorrectos.", status_code=401)
+
+    if user.role == "admin":
+        # Historial del panel (tarea 8.9): solo las entradas correctas; los
+        # intentos fallidos no, porque pondrían en la base correos de cualquiera.
+        # Si no se puede guardar, se entra igual y se anota en el registro.
+        try:
+            record_activity("session.login", user=user)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.warning("No se pudo guardar en el historial la entrada de la cuenta %s", user.id)
 
     response = jsonify({"user": _user_json(user)})
     set_access_cookies(response, create_access_token(identity=user))

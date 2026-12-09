@@ -8,11 +8,14 @@ del momento, así que cambiar una tarifa no altera los pedidos anteriores.
 Todas las rutas llevan @admin_required (sesión de administración y, en POST, PUT
 y DELETE, la cabecera X-CSRF-TOKEN). Cada cambio responde con la lista completa,
 como Categorías, para que la pantalla se dibuje con lo que de verdad quedó.
+Tarea 8.9: cada cambio deja su renglón en el historial del panel, en la misma
+transacción (admin_activity.record).
 """
 from flask import Blueprint, jsonify, request
 from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 
+from api import admin_activity
 from api.auth import admin_required
 from api.models import Order, ShippingMethod, db
 from api.product_form import parse_cost
@@ -143,6 +146,10 @@ def create_method():
     position = max((m.position for m in _ordered()), default=-1) + 1
     method = ShippingMethod(**fields, position=position)
     db.session.add(method)
+    admin_activity.record(
+        "shipping.create", "shipping_method", method, method.name,
+        [{"field": "Precio", "after": admin_activity.money(method.price)}],
+    )
     _commit()
     return _list_response(f"Paquetería «{method.name}» creada.", 201)
 
@@ -151,8 +158,13 @@ def create_method():
 @admin_required
 def update_method(method_id):
     method = _method_or_404(method_id)
-    for key, value in _validated_fields(_json_body(), method).items():
+    fields = _validated_fields(_json_body(), method)
+    before = admin_activity.shipping_snapshot(method)
+    for key, value in fields.items():
         setattr(method, key, value)
+    changes = admin_activity.diff(before, admin_activity.shipping_snapshot(method))
+    if changes:  # guardar sin cambiar nada no deja renglón
+        admin_activity.record("shipping.update", "shipping_method", method, method.name, changes)
     _commit()
     return _list_response("Cambios guardados.")
 
@@ -175,6 +187,10 @@ def move_method(method_id):
     # Se renumeran todas (0, 1, 2...) por si había posiciones repetidas.
     for position, item in enumerate(methods):
         item.position = position
+    admin_activity.record(
+        "shipping.move", "shipping_method", method, method.name,
+        [{"field": "Posición", "before": str(index + 1), "after": str(target + 1)}],
+    )
     _commit()
     return _list_response()
 
@@ -191,6 +207,7 @@ def delete_method(method_id):
             status_code=409,
         )
     name = method.name
+    admin_activity.record("shipping.delete", "shipping_method", method, name)
     db.session.delete(method)
     _commit()
     return _list_response(f"Paquetería «{name}» borrada.")

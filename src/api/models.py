@@ -26,6 +26,7 @@ from sqlalchemy import (
     func,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Nombres fijos para índices y restricciones. Sin esto, PostgreSQL inventa
@@ -657,3 +658,50 @@ class Donation(TimestampMixin, db.Model):
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User | None"] = relationship(back_populates="donations")
+
+
+# ---------------------------------------------------------------------------
+# Historial del panel (tarea 8.9)
+# ---------------------------------------------------------------------------
+
+class AdminActivity(db.Model):
+    """Un cambio hecho desde el panel (o una entrada al panel): qué cuenta, cuándo,
+    qué hizo y sobre qué. Lo escribe admin_activity.record() en la misma
+    transacción que el cambio: si el cambio no se guarda, el renglón tampoco.
+
+    Se guarda para siempre (decisión de Enrique, 9 dic) y el panel solo lo lee:
+    no hay ninguna ruta que lo cambie o lo borre. Nunca lleva datos de clientes
+    (de un pedido, solo el folio) ni contraseñas, ni el texto de la guía o de las
+    descripciones: de esos campos solo queda que cambiaron.
+    """
+    __tablename__ = "admin_activity"
+    __table_args__ = (
+        # "producto.accion" en minúsculas (product.update, order.status...). Sin
+        # lista cerrada: una acción nueva no necesita migración.
+        CheckConstraint("action ~ '^[a-z_]+\\.[a-z_]+$'", name="action_format"),
+        CheckConstraint(
+            "target_type IS NULL OR target_type IN ('product', 'category', 'shipping_method', 'campaign', 'order')",
+            name="target_type_valid",
+        ),
+        Index("ix_admin_activity_created_at_id", "created_at", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # RESTRICT: las cuentas no se borran, se desactivan; así el historial nunca
+    # se queda sin saber quién fue.
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    action: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    target_type: Mapped[str | None] = mapped_column(String(20))
+    # Sin llave foránea: lo que se borra (un producto, una categoría) deja su
+    # renglón en el historial con su nombre copiado en target_label.
+    target_id: Mapped[int | None] = mapped_column(Integer)
+    target_label: Mapped[str | None] = mapped_column(String(200))
+    # Lista de cambios: [{"field", "before", "after"}], [{"field", "changed": true}]...
+    details: Mapped[list | None] = mapped_column(JSONB)
+
+    user: Mapped["User"] = relationship()
