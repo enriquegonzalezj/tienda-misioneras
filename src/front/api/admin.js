@@ -148,6 +148,14 @@ export const setOrderStatus = (id, status, currentStatus, trackingNumber) =>
         body: { status, current_status: currentStatus, tracking_number: trackingNumber },
     });
 
+// Historial del panel (tarea 8.9, /admin/historial), solo lectura. Filtros
+// opcionales { area, user, from, to, offset }; responde { total, limit, offset,
+// accounts, items }.
+export const getAdminActivity = (filters, signal) => {
+    const query = new URLSearchParams(filters).toString();
+    return apiRequest(query ? `/api/admin/activity?${query}` : "/api/admin/activity", { signal });
+};
+
 // Donativos (tarea 4.9, /admin/donativos). Filtros opcionales { status, q,
 // offset }; responde { total, limit, offset, counts, paid_total, items }.
 export const getAdminDonations = (filters, signal) => {

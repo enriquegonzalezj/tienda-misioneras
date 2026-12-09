@@ -26,6 +26,7 @@ from api.admin_shipping import admin_shipping
 from api.admin_campaigns import admin_campaigns
 from api.admin_orders import admin_orders
 from api.admin_donations import admin_donations
+from api.admin_history import admin_history
 from api.donations import donations
 from api.images import MAX_REQUEST_BYTES
 from api.seo import page_for, render_index, seo
@@ -140,6 +141,8 @@ app.register_blueprint(admin_campaigns, url_prefix="/api/admin")
 app.register_blueprint(admin_orders, url_prefix="/api/admin")
 # Donativos del panel (tarea 4.9): /api/admin/donations
 app.register_blueprint(admin_donations, url_prefix="/api/admin")
+# Historial del panel (tarea 8.9): /api/admin/activity, solo lectura
+app.register_blueprint(admin_history, url_prefix="/api/admin")
 # Archivos para buscadores (tarea 5.7): /robots.txt y /sitemap.xml, sin prefijo
 app.register_blueprint(seo)
 

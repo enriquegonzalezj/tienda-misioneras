@@ -4,7 +4,7 @@ import { Link, NavLink } from "react-router";
 // y el desplegable de móvil (los dos en AdminLayout). Va sobre fondo azul
 // (bg-primary), por eso el texto es blanco (text-surface).
 //
-// Cada tarea del panel añade aquí su sección (más adelante Donativos, con la 4.9).
+// Cada tarea del panel añade aquí su sección.
 const SECTIONS = [
     { to: "/admin", label: "Inventario", end: true, Icon: BoxIcon },
     // Pedidos (tarea 5.5): la lista y el detalle (/admin/pedidos/...).
@@ -15,6 +15,8 @@ const SECTIONS = [
     { to: "/admin/envios", label: "Envíos", Icon: TruckIcon },
     // Campañas (tarea 4.8): la lista y su formulario (/admin/campanas/...).
     { to: "/admin/campanas", label: "Campañas", Icon: TagIcon },
+    // Historial (tarea 8.9): qué cuenta hizo cada cambio (/admin/historial).
+    { to: "/admin/historial", label: "Historial", Icon: ClockIcon },
 ];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface";
@@ -110,6 +112,15 @@ function TruckIcon() {
             <path d="M14 9h4l3 3.5V16h-7" />
             <circle cx="7" cy="17.5" r="1.8" />
             <circle cx="17" cy="17.5" r="1.8" />
+        </svg>
+    );
+}
+
+function ClockIcon() {
+    return (
+        <svg {...iconProps}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
         </svg>
     );
 }
