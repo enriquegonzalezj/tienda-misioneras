@@ -705,3 +705,41 @@ class AdminActivity(db.Model):
     details: Mapped[list | None] = mapped_column(JSONB)
 
     user: Mapped["User"] = relationship()
+
+
+# ---------------------------------------------------------------------------
+# Ajustes de la tienda (tarea 6.1)
+# ---------------------------------------------------------------------------
+
+class StoreSettings(TimestampMixin, db.Model):
+    """Ajustes que la congregación cambia en el panel (/admin/ajustes): la tasa
+    de IVA, la comisión de Mercado Pago y el margen mínimo. Los usa la
+    calculadora de precio y margen (ficha del producto, Inventario y la
+    calculadora rápida de Ajustes). No cambian lo que se cobra: solo cómo se
+    calcula el margen en el panel.
+
+    Una sola fila (id = 1, lo exige un CHECK). La crea la migración con los
+    valores de inicio: IVA 16 % sin confirmar (decisión de Enrique, 9 dic:
+    con 16 % el margen sale más bajo que el real, nunca más alto, mientras la
+    congregación confirma la tasa) y la comisión al instante de Mercado Pago
+    (3.49 % + 4.00, más el IVA que cobra Mercado Pago sobre su comisión).
+    """
+    __tablename__ = "store_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="single_row"),
+        CheckConstraint("vat_rate BETWEEN 0 AND 100", name="vat_rate_range"),
+        CheckConstraint("mp_fee_percent BETWEEN 0 AND 20", name="mp_fee_percent_range"),
+        CheckConstraint("mp_fee_fixed BETWEEN 0 AND 1000", name="mp_fee_fixed_range"),
+        CheckConstraint("min_margin BETWEEN 0 AND 90", name="min_margin_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Porcentaje (16.00 = 16 %). Los precios de la tienda ya lo incluyen.
+    vat_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="16.00")
+    # La congregación confirmó la tasa (hasta entonces Ajustes dice "por confirmar").
+    vat_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # Comisión de Mercado Pago por cobro: porcentaje del precio más una cuota fija.
+    mp_fee_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="3.49")
+    mp_fee_fixed: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default="4.00")
+    # Por debajo de este margen (%), el panel lo marca como bajo.
+    min_margin: Mapped[int] = mapped_column(Integer, nullable=False, server_default="20")

@@ -217,6 +217,25 @@ def shipping_snapshot(method):
     }
 
 
+def percent(value):
+    """16.00 -> "16 %"; 3.49 -> "3.49 %" (sin ceros de sobra)."""
+    if value is None:
+        return None
+    number = f"{value:.2f}".rstrip("0").rstrip(".")
+    return f"{number} %"
+
+
+def settings_snapshot(settings):
+    """Ajustes de la tienda (tarea 6.1): IVA, comisión de Mercado Pago y margen mínimo."""
+    return {
+        "vat_rate": ("Tasa de IVA", percent(settings.vat_rate), False),
+        "vat_confirmed": ("Tasa de IVA confirmada", yes_no(settings.vat_confirmed), False),
+        "mp_fee_percent": ("Comisión de Mercado Pago", percent(settings.mp_fee_percent), False),
+        "mp_fee_fixed": ("Cuota fija de Mercado Pago", money(settings.mp_fee_fixed), False),
+        "min_margin": ("Margen mínimo", percent(settings.min_margin), False),
+    }
+
+
 AUDIENCE_WORDS = {"customers": "Solo con cuenta", "everyone": "Todo el público"}
 SCOPE_WORDS = {"store": "Toda la tienda", "selected": "Productos seleccionados"}
 

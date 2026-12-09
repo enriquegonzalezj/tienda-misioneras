@@ -10,7 +10,7 @@ serían una importación circular.
 
 Filtros (en la dirección de la pantalla, como Pedidos y Donativos):
   user    id de una cuenta de administración
-  area    products, orders, categories, shipping, campaigns o sessions
+  area    products, orders, categories, shipping, campaigns, settings o sessions
   from    día (AAAA-MM-DD, hora del centro de México), incluido
   to      día (AAAA-MM-DD, hora del centro de México), incluido
   offset
@@ -64,6 +64,7 @@ ACTION_LABELS = {
     "order.status": "Estado del pedido",
     "order.tracking": "Número de guía",
     "order.cancel": "Pedido cancelado",
+    "settings.update": "Ajustes cambiados",
 }
 
 # Filtro "area" -> prefijos de acción.
@@ -73,6 +74,7 @@ AREAS = {
     "categories": ("category.", "category_image."),
     "shipping": ("shipping.",),
     "campaigns": ("campaign.",),
+    "settings": ("settings.",),
     "sessions": ("session.",),
 }
 AREA_OF_PREFIX = {prefix: area for area, prefixes in AREAS.items() for prefix in prefixes}
@@ -143,6 +145,8 @@ def _links(items):
             links[item.id] = "/admin/categorias"
         elif item.target_type == "shipping_method" and not item.action.endswith(".delete"):
             links[item.id] = "/admin/envios"
+        elif item.action.startswith("settings."):
+            links[item.id] = "/admin/ajustes"
     return links
 
 

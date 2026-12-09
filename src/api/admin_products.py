@@ -12,6 +12,8 @@ PUT, PATCH y DELETE, la cabecera X-CSRF-TOKEN). A diferencia de la API pública
 exactas, el SKU y los ids: lo necesita quien administra. El costo de compra
 sale en la ficha del producto y, desde la tarea 8.3, en la lista del
 Inventario, solo para ver (se cambia en la ficha). Nunca en la API pública.
+Tarea 6.1: la ficha trae además, por variante, el precio de la campaña vigente
+que le toca (si hay), para que la calculadora muestre el margen con descuento.
 
 Tarea 8.9: cada cambio deja su renglón en el historial del panel
 (admin_activity.record), en la misma transacción.
@@ -33,6 +35,7 @@ from api.auth import admin_required
 from api.catalog import _computed_subtitle, _image_url
 from api.images import destroy_images
 from api.models import Category, Order, OrderItem, Product, ProductOption, ProductVariant, db
+from api.pricing import PriceBook, active_campaigns
 from api.product_form import (
     PRICE_HELP,
     STOCK_HELP,
@@ -525,9 +528,23 @@ def _sales_by_variant(variant_ids):
     return {variant_id: int(units) for variant_id, units in rows}
 
 
+def _campaign_prices(product):
+    """Por variante, el precio de la campaña vigente que la rebaja, o None
+    (tarea 6.1). Cuentan también las de "Solo con cuenta": para el margen
+    importa el precio más bajo al que se puede vender hoy."""
+    book = PriceBook(active_campaigns(True))
+    prices = {}
+    for variant in product.variants:
+        price, campaign = book.variant_price(variant)
+        if campaign is not None:
+            prices[variant.id] = {"price": _money(price), "campaign": campaign.name}
+    return prices
+
+
 def _product_detail(product):
     sales = _sales_by_variant([v.id for v in product.variants])
     active = [v for v in product.variants if v.is_active]
+    campaign_prices = _campaign_prices(product)
     return {
         "id": product.id,
         "name": product.name,
@@ -570,6 +587,8 @@ def _product_detail(product):
                 "is_active": variant.is_active,
                 "has_sales": variant.id in sales,
                 "units_sold": sales.get(variant.id, 0),
+                # Con campaña vigente: {"price", "campaign"} (nombre); si no, None.
+                "campaign_price": campaign_prices.get(variant.id),
             }
             for variant in product.variants
         ],
