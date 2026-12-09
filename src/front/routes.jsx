@@ -30,6 +30,7 @@ import { CampaignForm } from "./pages/admin/CampaignForm";
 import { Campaigns } from "./pages/admin/Campaigns";
 import { Categories } from "./pages/admin/Categories";
 import { Donations } from "./pages/admin/Donations";
+import { Dashboard } from "./pages/admin/Dashboard";
 import { Inventory } from "./pages/admin/Inventory";
 import { OrderDetail } from "./pages/admin/OrderDetail";
 import { Orders } from "./pages/admin/Orders";
@@ -75,7 +76,10 @@ export const router = createBrowserRouter(
                 cabecera ni su pie. AdminLayout comprueba la sesión antes de mostrar nada. */}
             <Route path="/admin/entrar" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminLayout />} errorElement={<h1>Algo salió mal</h1>}>
-                <Route index element={<Inventory />} />
+                {/* Resumen (tarea 6.3): lo primero al entrar al panel. El Inventario
+                    vive en /admin/inventario desde entonces. */}
+                <Route index element={<Dashboard />} />
+                <Route path="inventario" element={<Inventory />} />
                 {/* Pedidos (tarea 5.5): la lista y el detalle de cada pedido. */}
                 <Route path="pedidos" element={<Orders />} />
                 <Route path="pedidos/:id" element={<OrderDetail />} />

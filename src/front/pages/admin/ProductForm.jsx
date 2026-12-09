@@ -420,7 +420,7 @@ const ProductEditor = ({ productId }) => {
         setNotice(null);
         try {
             const data = await deleteProduct(product.id);
-            setLeaving({ to: "/admin", notice: data.message });
+            setLeaving({ to: "/admin/inventario", notice: data.message });
         } catch (error) {
             if (isExpired(error)) return;
             setActionError(error.message);
@@ -451,7 +451,7 @@ const ProductEditor = ({ productId }) => {
                 <ol className="flex flex-wrap items-center gap-x-1.5">
                     <li>
                         <Link
-                            to="/admin"
+                            to="/admin/inventario"
                             className="rounded-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                             Inventario
@@ -609,7 +609,7 @@ const ProductNotFound = () => (
     <>
         <h1 className="text-3xl font-semibold uppercase lg:text-4xl">Producto no encontrado</h1>
         <p className="mt-2 text-muted">Puede que se haya borrado. Búscalo en el Inventario.</p>
-        <Button to="/admin" className="mt-6">
+        <Button to="/admin/inventario" className="mt-6">
             Ir al inventario
         </Button>
     </>

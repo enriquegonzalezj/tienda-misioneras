@@ -6,7 +6,9 @@ import { Link, NavLink } from "react-router";
 //
 // Cada tarea del panel añade aquí su sección.
 const SECTIONS = [
-    { to: "/admin", label: "Inventario", end: true, Icon: BoxIcon },
+    // Resumen (tarea 6.3): ventas, costo y margen; lo primero al entrar (/admin).
+    { to: "/admin", label: "Resumen", end: true, Icon: ChartIcon },
+    { to: "/admin/inventario", label: "Inventario", Icon: BoxIcon },
     // Pedidos (tarea 5.5): la lista y el detalle (/admin/pedidos/...).
     { to: "/admin/pedidos", label: "Pedidos", Icon: ReceiptIcon },
     // Donativos (tarea 4.9): la lista (/admin/donativos).
@@ -71,6 +73,15 @@ const iconProps = {
     strokeLinejoin: "round",
     "aria-hidden": true,
 };
+
+function ChartIcon() {
+    return (
+        <svg {...iconProps}>
+            <path d="M4 20h16" />
+            <path d="M7 16v-4M12 16V7M17 16v-6" />
+        </svg>
+    );
+}
 
 function BoxIcon() {
     return (

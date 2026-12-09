@@ -195,7 +195,7 @@ export const AdminNotFound = () => (
         <h1 className="text-3xl font-semibold uppercase lg:text-4xl">Página no encontrada</h1>
         <p className="mt-2 text-muted">Esta sección del panel no existe.</p>
         <Button to="/admin" className="mt-6">
-            Ir al inventario
+            Ir al resumen
         </Button>
     </>
 );

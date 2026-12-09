@@ -152,6 +152,10 @@ export const setOrderStatus = (id, status, currentStatus, trackingNumber) =>
 // Mercado Pago y margen mínimo, para la calculadora de precio y margen.
 // Responde { settings }; guardar responde además { message }.
 const SETTINGS = "/api/admin/settings";
+// Resumen del panel (tarea 6.3): ventas, costo y margen del periodo (from y to, AAAA-MM-DD).
+export const getAdminDashboard = ({ from, to }, signal) =>
+    apiRequest(`/api/admin/dashboard?${new URLSearchParams({ from, to })}`, { signal });
+
 export const getAdminSettings = (signal) => apiRequest(SETTINGS, { signal });
 export const updateAdminSettings = (body) => apiRequest(SETTINGS, { method: "PUT", body });
 
