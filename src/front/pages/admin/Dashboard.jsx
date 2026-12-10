@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { getAdminDashboard } from "../../api/admin";
+import { downloadSalesReport, getAdminDashboard } from "../../api/admin";
 import { FIELD } from "../../components/FormField";
 import { LoadError } from "../../components/LoadError";
 import { SalesColumns, ShareBar, TopProducts } from "../../components/admin/DashboardCharts";
 import { MarginValue } from "../../components/admin/Margin";
 import { plural } from "../../components/admin/OrderStatus";
+import { apiErrorText } from "../../utils/apiErrorText";
 import { formatPrice } from "../../utils/formatPrice";
 
 // Resumen del panel (/admin), tarea 6.3. Lo primero que se ve al entrar
@@ -19,6 +20,8 @@ import { formatPrice } from "../../utils/formatPrice";
 //   - Gráficas: ventas por día, semana o mes con a dónde se va cada peso;
 //     la barra del periodo al 100 %; productos más vendidos.
 //   - Donativos en su propia tarjeta, fuera del margen.
+//   - "Descargar Excel" (tarea 6.4): el informe del periodo que se está viendo
+//     (ver DownloadReport).
 //
 // Todas las cuentas las hace el servidor (GET /api/admin/dashboard, solo
 // panel). Los renglones sin costo cuentan en ventas, no en el margen.
@@ -252,6 +255,71 @@ const Donations = ({ data }) => {
 // Pantalla
 // ---------------------------------------------------------------------------
 
+// Botón "Descargar Excel" (tarea 6.4, decisiones de Enrique, 10 dic). Descarga el
+// informe del periodo que se está viendo: Resumen, Pedidos (solo folio),
+// Productos y Donativos, con costo y margen. Cada descarga queda en el
+// Historial. El archivo se arma en el servidor; aquí solo se guarda.
+const saveFile = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // Se suelta un momento después: algunos navegadores todavía lo están leyendo.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const DownloadReport = ({ period, onUnauthorized }) => {
+    const [status, setStatus] = useState({ busy: false, message: "", error: false });
+
+    const download = async () => {
+        setStatus({ busy: true, message: "Preparando el archivo…", error: false });
+        try {
+            const { blob, filename } = await downloadSalesReport({ from: period.from, to: period.to });
+            saveFile(blob, filename ?? `informe-ventas-${period.from}-al-${period.to}.xlsx`);
+            setStatus({ busy: false, message: "Listo: revisa tus descargas.", error: false });
+        } catch (error) {
+            if (error.status === 401) {
+                onUnauthorized();
+                return;
+            }
+            setStatus({ busy: false, message: apiErrorText(error), error: true });
+        }
+    };
+
+    return (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+                type="button"
+                onClick={download}
+                disabled={status.busy}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border-2 border-primary bg-surface px-4 py-2 text-sm font-semibold text-primary hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
+            >
+                <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15v2h12v-2" />
+                </svg>
+                {status.busy ? "Preparando…" : "Descargar Excel"}
+            </button>
+            <p className="text-sm text-muted">Archivo interno con costos y ganancias: compártelo solo con quienes llevan el panel.</p>
+            {/* Siempre existe (role="status"), así el lector de pantalla anuncia cada cambio. */}
+            <p
+                role="status"
+                className={
+                    !status.message
+                        ? "sr-only"
+                        : status.error
+                          ? "w-full rounded-lg border border-alert bg-alert-soft px-3.5 py-2.5 text-sm font-semibold"
+                          : "w-full text-sm text-muted"
+                }
+            >
+                {status.message}
+            </p>
+        </div>
+    );
+};
+
 export const Dashboard = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -376,6 +444,7 @@ export const Dashboard = () => {
                     {previous && <> · comparado con el {periodText(previous.from, previous.to)}</>}
                     {state.refreshing && " · Actualizando…"}
                 </p>
+                <DownloadReport period={period} onUnauthorized={() => navigate("/admin/entrar", { replace: true })} />
             </section>
 
             {state.status === "loading" && <p className="mt-6 text-muted">Cargando el resumen…</p>}

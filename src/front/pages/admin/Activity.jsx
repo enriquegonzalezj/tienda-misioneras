@@ -29,6 +29,7 @@ const AREAS = [
     { value: "envios", api: "shipping", label: "Envíos" },
     { value: "campanas", api: "campaigns", label: "Campañas" },
     { value: "ajustes", api: "settings", label: "Ajustes" },
+    { value: "informes", api: "reports", label: "Informes" },
     { value: "entradas", api: "sessions", label: "Entradas al panel" },
 ];
 const AREA_BY_VALUE = Object.fromEntries(AREAS.map((area) => [area.value, area]));

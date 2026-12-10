@@ -4,7 +4,7 @@
 //
 // Categorías (tarea 2.1, paso 4a). Cada cambio devuelve el árbol completo
 // ({ categories: [...] }) y, si aplica, un `message` para mostrar.
-import { apiRequest } from "./http";
+import { apiDownload, apiRequest } from "./http";
 
 const CATEGORIES = "/api/admin/categories";
 
@@ -155,6 +155,11 @@ const SETTINGS = "/api/admin/settings";
 // Resumen del panel (tarea 6.3): ventas, costo y margen del periodo (from y to, AAAA-MM-DD).
 export const getAdminDashboard = ({ from, to }, signal) =>
     apiRequest(`/api/admin/dashboard?${new URLSearchParams({ from, to })}`, { signal });
+
+// Informe de ventas en Excel (tarea 6.4): el mismo periodo que el Resumen.
+// POST porque deja un renglón en el historial (lleva la cabecera CSRF).
+export const downloadSalesReport = ({ from, to }) =>
+    apiDownload(`/api/admin/reports/sales?${new URLSearchParams({ from, to })}`);
 
 export const getAdminSettings = (signal) => apiRequest(SETTINGS, { signal });
 export const updateAdminSettings = (body) => apiRequest(SETTINGS, { method: "PUT", body });
