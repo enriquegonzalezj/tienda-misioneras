@@ -10,7 +10,7 @@ serían una importación circular.
 
 Filtros (en la dirección de la pantalla, como Pedidos y Donativos):
   user    id de una cuenta de administración
-  area    products, orders, categories, shipping, campaigns, settings o sessions
+  area    products, orders, categories, shipping, campaigns, settings, reports o sessions
   from    día (AAAA-MM-DD, hora del centro de México), incluido
   to      día (AAAA-MM-DD, hora del centro de México), incluido
   offset
@@ -18,6 +18,7 @@ Filtros (en la dirección de la pantalla, como Pedidos y Donativos):
 Nunca sale el correo de las cuentas: solo su nombre. Sin ruta para cambiar ni
 borrar renglones.
 """
+import re
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -65,6 +66,7 @@ ACTION_LABELS = {
     "order.tracking": "Número de guía",
     "order.cancel": "Pedido cancelado",
     "settings.update": "Ajustes cambiados",
+    "report.download": "Informe de ventas descargado",
 }
 
 # Filtro "area" -> prefijos de acción.
@@ -75,6 +77,7 @@ AREAS = {
     "shipping": ("shipping.",),
     "campaigns": ("campaign.",),
     "settings": ("settings.",),
+    "reports": ("report.",),
     "sessions": ("session.",),
 }
 AREA_OF_PREFIX = {prefix: area for area, prefixes in AREAS.items() for prefix in prefixes}
@@ -122,6 +125,18 @@ def _existing(model, ids):
     return set(db.session.scalars(select(model.id).where(model.id.in_(ids))))
 
 
+REPORT_PERIOD = re.compile(r"^(\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})$")
+
+
+def _report_link(item):
+    """Informe descargado (tarea 6.4): el Resumen con el mismo periodo."""
+    for change in item.details or []:
+        match = REPORT_PERIOD.match(str(change.get("after", ""))) if isinstance(change, dict) else None
+        if match:
+            return f"/admin?desde={match[1]}&hasta={match[2]}"
+    return "/admin"
+
+
 def _links(items):
     """Enlace al panel de lo que todavía existe (un producto borrado no lleva)."""
     wanted = {"product": set(), "campaign": set(), "order": set()}
@@ -147,6 +162,8 @@ def _links(items):
             links[item.id] = "/admin/envios"
         elif item.action.startswith("settings."):
             links[item.id] = "/admin/ajustes"
+        elif item.action.startswith("report."):
+            links[item.id] = _report_link(item)
     return links
 
 

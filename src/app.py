@@ -29,6 +29,7 @@ from api.admin_donations import admin_donations
 from api.admin_history import admin_history
 from api.admin_settings import admin_settings
 from api.admin_dashboard import admin_dashboard
+from api.admin_reports import admin_reports
 from api.donations import donations
 from api.images import MAX_REQUEST_BYTES
 from api.seo import page_for, render_index, seo
@@ -149,6 +150,8 @@ app.register_blueprint(admin_history, url_prefix="/api/admin")
 app.register_blueprint(admin_settings, url_prefix="/api/admin")
 # Resumen del panel (tarea 6.3): /api/admin/dashboard, solo lectura (ventas, costo y margen)
 app.register_blueprint(admin_dashboard, url_prefix="/api/admin")
+# Informe de ventas en Excel (tarea 6.4): POST /api/admin/reports/sales (deja renglón en el historial)
+app.register_blueprint(admin_reports, url_prefix="/api/admin")
 # Archivos para buscadores (tarea 5.7): /robots.txt y /sitemap.xml, sin prefijo
 app.register_blueprint(seo)
 
