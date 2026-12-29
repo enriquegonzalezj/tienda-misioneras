@@ -4,8 +4,9 @@ import { usePageTitle } from "../hooks/usePageTitle";
 
 // Quiénes somos (/quienes-somos), tarea 5.3. Textos redactados a partir de
 // mhpvm.org (Nuestra historia, Nuestro carisma, Vocaciones y Directorio de
-// obras, consultados el 19 nov), parafraseados y con datos solo de ahí.
-// Los revisa la congregación antes del lanzamiento.
+// obras, consultados el 19 nov) y parafraseados. "Dónde servimos" y
+// "Vocaciones" llevan las correcciones de la congregación (tarea 8.7, dic 2026):
+// si un dato no coincide con mhpvm.org, vale lo que ella indicó.
 
 const PILLARS = [
     <>
@@ -24,9 +25,10 @@ const PILLARS = [
 
 const WORKS = [
     "Colegios católicos.",
-    "Hogares de niñas en Aguascalientes y Salvatierra.",
+    "Hogares de niñas en Aguascalientes y Tecate (Baja California).",
     "Atención a migrantes.",
     "Misiones en Huajuapan de León (Oaxaca), Todos Santos (Baja California Sur), Lima y Puerto Maldonado (Perú).",
+    "Escuela y pastoral en Nigeria.",
 ];
 
 const ACTIVITIES = [
@@ -74,7 +76,8 @@ export const AboutUs = () => {
             <ContentSection title="Vocaciones">
                 <p>
                     Acompañamos a jóvenes que sienten una inquietud, un deseo de servir o preguntas sobre su futuro. Creemos
-                    que la vocación es un llamado personal de Dios que cada quien responde con libertad.
+                    que la vocación es un llamado personal de Dios que cada quien responde con libertad. Lo hacemos por
+                    medio de:
                 </p>
                 <ContentList items={ACTIVITIES} />
                 <p>
