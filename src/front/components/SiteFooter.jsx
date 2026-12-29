@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getCategories } from "../api/catalog";
 import logoWhite from "../assets/logo-blanco.webp";
+import { SocialIcons } from "./SocialLinks";
 
 // Pie de la tienda, igual en todas las páginas (lo pone Layout).
 // Según la maqueta aprobada de Inicio: fondo azul marino, logo en blanco con
-// "Amar y consolar", columnas Tienda, Ayuda y Congregación, y aviso de pagos.
+// "Amar y consolar" y los iconos de redes (tarea 8.5), columnas Tienda, Ayuda y Congregación, y aviso de pagos.
 // Colores y fuentes solo con los tokens de index.css.
 
 // Contorno visible solo al navegar con teclado (en blanco, porque el fondo es azul).
@@ -56,6 +57,7 @@ export const SiteFooter = () => {
                             <span className="font-display text-xl uppercase tracking-wider">Vocaciones MHPVM</span>
                         </Link>
                         <p className="mt-3 font-script text-3xl text-highlight">Amar y consolar</p>
+                        <SocialIcons />
                     </div>
 
                     <FooterColumn title="Tienda">

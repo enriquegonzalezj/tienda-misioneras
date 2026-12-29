@@ -1,8 +1,10 @@
 import { ContentPage, ContentSection, CONTENT_LINK, ExternalLink } from "../components/ContentPage";
+import { SOCIAL_LINKS } from "../components/SocialLinks";
 import { usePageTitle } from "../hooks/usePageTitle";
 
-// Contacto (/contacto), tarea 5.3. Teléfono, dirección y redes tomados de
-// mhpvm.org (Contacto y Vocaciones, consultados el 19 nov). El correo de la
+// Contacto (/contacto), tarea 5.3. Teléfono y dirección tomados de mhpvm.org
+// (Contacto, consultado el 19 nov). Las redes salen de SocialLinks.jsx, la misma
+// lista que usan los iconos del pie (tarea 8.5). El correo de la
 // tienda (merch) es el medio para dudas de pedidos y donativos (decisión de
 // Enrique, 20 nov): es el mismo que reciben las respuestas a los correos
 // automáticos (STORE_EMAIL de src/api/emails.py; si cambia, cambiar los dos).
@@ -17,12 +19,6 @@ const ADDRESS = "Av. Héroe de Nacozari 721, Barrio de la Salud, C.P. 20240, Agu
 const MAP_URL =
     "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent("Av. Héroe de Nacozari 721, Barrio de la Salud, 20240 Aguascalientes, Ags., México");
-
-const SOCIAL = [
-    { label: "Instagram de Vocaciones", handle: "@vocaciones.mhpvm", href: "https://www.instagram.com/vocaciones.mhpvm/" },
-    { label: "Facebook de Vocaciones", handle: "@VOCACIONES.MHPVM", href: "https://www.facebook.com/VOCACIONES.MHPVM" },
-    { label: "Facebook de la congregación", handle: "@MHPVMOFICIAL", href: "https://www.facebook.com/MHPVMOFICIAL" },
-];
 
 export const Contact = () => {
     usePageTitle("Contacto");
@@ -64,7 +60,7 @@ export const Contact = () => {
 
             <ContentSection title="Redes sociales">
                 <ul className="flex flex-col gap-3">
-                    {SOCIAL.map((item) => (
+                    {SOCIAL_LINKS.map((item) => (
                         <li key={item.href} className="flex flex-col sm:flex-row sm:gap-2">
                             <span className="text-muted">{item.label}:</span>
                             <ExternalLink href={item.href}>{item.handle}</ExternalLink>
